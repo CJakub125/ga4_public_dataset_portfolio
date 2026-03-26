@@ -123,11 +123,75 @@ ORDER BY purchases_value DESC
 ```
 
 🖼 Results Snapshot
+
 <img width="582" height="587" alt="image" src="https://github.com/user-attachments/assets/121fd6d5-fbac-4359-bd08-e6c0ab12e91a" />
 
 📊 Observation
 
 Revenue was highly concentrated in one category. Apparel generated 29,692 USD which accounted for 51.81% of total category revenue. This means a single category, making it the dominant commercial driver. The remaining revenue was distributed across many smaller categories. Several categories generated only a very small share of revenue, such as Electronics Accessories (0.28%) and Fun (0.04%). This could indicate either niche demand or categories with limited commercial significance in the analyzed period.
 
-### 3️⃣ 
+### Product Performance
 
+To extend the category-level analysis, I also examined the best-performing products within each category. The goal of this step was to identify which individual products were responsible for the largest share of category revenue and to assess whether category performance was broadly distributed or concentrated around a small number of top items.
+The query aggregates item-level purchase data by item_category and item_name, then calculates:
+
+### What this analysis shows
+- which products are the main revenue drivers within each category,
+- whether category performance is diversified or concentrated,
+- which products combine high sales value with strong transaction volume,
+- where a single product dominates category revenue.
+
+📝SQL Query
+ 
+```sql
+WITH product_sales as (
+   SELECT
+      CASE
+      WHEN items.item_category = '' THEN 'Undefined'
+      ELSE items.item_category,
+     items.item_name,
+     SUM(items.price_in_usd * items.quantity) AS value_of_sales,
+     SUM(items.quantity) AS units_sold,
+     COUNT(DISTINCT ecommerce.transaction_id) AS transaction_count
+FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`,
+UNNEST(items) AS items
+WHERE
+   _table_suffix between '20210101' AND '20210130'
+   AND event_name = 'purchase'
+   AND items.item_category IS NOT NULL
+   AND items.item_category != '(not set)'
+   AND items.item_name IS NOT NULL
+GROUP BY 1, 2
+),
+
+ranked_products AS (
+SELECT
+     item_category,
+     item_name,
+     units_sold,
+     transaction_count,
+     value_of_sales,
+     SUM(value_of_sales) OVER (PARTITION BY item_category) AS total_sales_value_of_category,
+     ROUND((value_of_sales/SUM(value_of_sales) OVER (PARTITION BY item_category))*100,2) AS percent_of_category_sale,
+     DENSE_RANK() OVER (PARTITION BY item_category ORDER BY value_of_sales DESC) AS item_rank
+     FROM product_sales
+)
+
+SELECT * FROM ranked_products
+WHERE item_rank <= 5
+ORDER BY item_category, item_rank
+```
+
+🖼 Results Snapshot
+
+<img width="1307" height="937" alt="image" src="https://github.com/user-attachments/assets/453851e1-3efb-462d-9d0a-722bb9be3589" />
+
+📊 Observation
+
+The results show that category performance was often driven by a relatively small number of products, although the level of concentration differed significantly between categories.
+
+This indicates that some categories were effectively built around a single high-performing SKU, while others had a much broader revenue base.
+
+The analysis also highlights an important distinction between units sold and revenue generated. Some products sold many units but contributed relatively modest revenue, especially in low-priced categories such as Office or Writing Instruments. 
+
+From a business perspective, the results suggest that some categories may benefit from protecting and scaling a few standout products, while others may require broader assortment optimization if revenue is too concentrated in one item.
