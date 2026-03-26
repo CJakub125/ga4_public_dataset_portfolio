@@ -195,3 +195,190 @@ This indicates that some categories were effectively built around a single high-
 The analysis also highlights an important distinction between units sold and revenue generated. Some products sold many units but contributed relatively modest revenue, especially in low-priced categories such as Office or Writing Instruments. 
 
 From a business perspective, the results suggest that some categories may benefit from protecting and scaling a few standout products, while others may require broader assortment optimization if revenue is too concentrated in one item.
+
+### 3️⃣ Campaign acquisition performance
+
+This analysis was designed to evaluate how users acquired through different first user campaigns contributed to e-commerce performance in January 2021. The goal was not only to compare traffic volume, but also to assess the relative quality and value of users attributed to different acquisition sources. The query groups users by traffic_source.name, which in this dataset reflects the user’s first known acquisition campaign/source
+
+### 🎯 What this analysis shows
+
+- which acquisition sources generated the largest user and session volume,
+- which sources contributed the most to transactions and revenue,
+- whether high-traffic sources were also the most efficient,
+- which sources generated the strongest revenue per user and per session.
+
+📝SQL Query
+ 
+```sql
+WITH traffic_source AS (
+  SELECT
+  traffic_source.`name` AS first_user_campaign,
+  COUNT(DISTINCT user_pseudo_id) as users,
+  COUNT(DISTINCT CONCAT(user_pseudo_id, (select value.int_value from unnest(event_params) WHERE key = 'ga_session_id'))) as sessions,
+  COUNT(DISTINCT ecommerce.transaction_id) AS transactions,
+  COALESCE(SUM(CASE WHEN event_name = 'purchase' THEN event_value_in_usd END),0) AS revenue
+FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+WHERE
+   _table_suffix between '20210101' AND '20210131'
+   GROUP BY 1)
+
+   SELECT
+   first_user_campaign,
+   users,
+   sessions,
+   transactions,
+   revenue,
+   ROUND(sessions/SUM(sessions) OVER () *100,2) AS prc_of_total_sessions,
+   ROUND(transactions/SUM(transactions) OVER () *100,2) AS prc_of_total_transactions,
+   ROUND(revenue/SUM(revenue) OVER () *100,2) AS prc_of_total_revenue,
+   ROUND(transactions/sessions*100,2) AS conversion_rate,
+   revenue/sessions AS revenue_per_session,
+   revenue/users AS revenue_per_user
+   FROM traffic_source
+   ORDER BY sessions DESC
+```
+
+🖼 Results Snapshot
+
+<img width="1629" height="157" alt="image" src="https://github.com/user-attachments/assets/2449b50f-520d-410a-b71d-478d2efbb3c7" />
+
+📊 Observation
+
+The data shows that traffic volume and business value were not distributed in the same way across acquisition sources. (organic) was the largest source by scale.
+
+This source was responsible for 34.75% of all sessions, 29.25% of all transactions, and 29.54% of all revenue, making it the strongest contributor in absolute terms.
+
+Interesting result appears for (referral). Although it generated fewer sessions than organic, it delivered disproportionately strong business results:
+This means that referral traffic accounted for only 17.11% of sessions, but generated 22.69% of transactions and 24.68% of revenue. Compared with the larger traffic sources, referral users were clearly more valuable and more likely to convert.
+
+This analysis demonstrates that the biggest traffic source is not always the most valuable source.
+
+### Month-over-Month Comparison
+
+To complement the acquisition performance snapshot for January 2021, I also compared campaign-level results against the previous month. The purpose of this analysis was to understand whether changes in campaign performance were driven by shifts in traffic volume alone, or whether they also reflected weaker monetization and lower transaction output.
+
+### 🎯 What this analysis shows
+- how acquisition groups changed from December to January,
+- whether January declines or improvements were driven by volume or efficiency,
+- which campaign groups were most affected month over month,
+- how traffic, transactions, and revenue moved relative to one another.
+
+📝SQL Query
+ 
+```sql
+WITH traffic_source_january AS (
+  SELECT
+  traffic_source.`name` AS first_user_campaign,
+  COUNT(DISTINCT user_pseudo_id) AS users,
+  COUNT(DISTINCT CONCAT(user_pseudo_id, (select value.int_value from unnest(event_params) WHERE key = 'ga_session_id'))) as sessions,
+  COUNT(DISTINCT ecommerce.transaction_id) AS transactions,
+  SUM(CASE WHEN event_name = 'purchase' THEN event_value_in_usd END) AS revenue
+FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+WHERE
+   _table_suffix between '20210101' AND '20210131'
+   GROUP BY 1),
+
+traffic_source_december AS (
+  SELECT
+  traffic_source.`name` AS first_user_campaign,
+  COUNT(DISTINCT user_pseudo_id) AS users,
+  COUNT(DISTINCT CONCAT(user_pseudo_id, (select value.int_value from unnest(event_params) WHERE key = 'ga_session_id'))) as sessions,
+  COUNT(DISTINCT ecommerce.transaction_id) AS transactions,
+  SUM(CASE WHEN event_name = 'purchase' THEN event_value_in_usd END) AS revenue
+FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+WHERE
+   _table_suffix between '20201201' AND '20201231'
+   GROUP BY 1)
+
+SELECT
+  j.first_user_campaign,
+  j.users as users_january,
+  d.users as users_december,
+  j.users - d.users as users_difference,
+  ROUND((j.users - d.users)/ d.users*100,2) as pct_change_users,
+  j.sessions as sessions_january,
+  d.sessions as sessions_december,
+  j.sessions - d.sessions as sessions_difference,
+  ROUND((j.sessions - d.sessions)/d.sessions*100,2) as pct_change_sessions,
+  j.transactions as transactions_january,
+  d.transactions as transactions_december,
+  j.transactions - d.transactions as transactions_difference,
+  ROUND((j.transactions - d.transactions)/d.transactions*100,2) as pct_change_transactions,
+  j.revenue as revenue_january,
+  d.revenue as revenue_december,
+  j.revenue - d.revenue as revenue_difference,
+  ROUND((j.revenue - d.revenue)/d.revenue*100,2) as pct_change_revenue
+FROM traffic_source_january as j
+LEFT JOIN traffic_source_december as d
+ON j.first_user_campaign = d.first_user_campaign
+   ORDER BY j.users DESC
+```
+
+🖼 Results Snapshot
+
+<img width="2672" height="169" alt="image" src="https://github.com/user-attachments/assets/a2214cb8-6c6b-4040-b744-13a04c709faf" />
+
+📊 Observation
+
+The results show a broad month-over-month decline across all campaign groups. Every listed acquisition source recorded lower performance in January 2021 than in December 2020, both in terms of traffic volume and revenue contribution.
+
+This suggests that the January slowdown cannot be explained by lower traffic alone. The drop in commercial results was disproportionately stronger than the decline in users or sessions, which may indicate weaker purchase intent, lower conversion efficiency, seasonality effects, or changes in traffic quality.
+
+A particularly important takeaway is that all major acquisition groups moved in the same direction at the same time. This points more strongly to a broader commercial or seasonal effect than to an isolated issue with one specific source.
+
+### 4️⃣ Funnel analysis
+
+This analysis was created to compare how users from different acquisition groups progressed through key stages of the e-commerce journey in January 2021.
+
+### 🎯 What this analysis shows
+
+- how many users from each acquisition group reached each funnel stage,
+- which campaign groups generated the strongest progression from browsing to purchase,
+- where the biggest drop-offs occurred,
+- which sources delivered higher-quality traffic from a behavioral perspective.
+
+📝SQL Query
+ 
+```sql
+WITH
+  event_count AS (
+    SELECT
+      traffic_source.name AS first_user_campaign,
+      COUNT(DISTINCT CASE WHEN event_name = 'page_view' THEN user_pseudo_id END)
+        AS page_view,
+      COUNT(DISTINCT CASE WHEN event_name = 'view_item' THEN user_pseudo_id END)
+        AS view_item,
+      COUNT(
+        DISTINCT CASE WHEN event_name = 'add_to_cart' THEN user_pseudo_id END)
+        AS add_to_cart,
+      COUNT(DISTINCT CASE WHEN event_name = 'purchase' THEN user_pseudo_id END)
+        AS purchase
+    FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+    WHERE _table_suffix BETWEEN '20210101' AND '20210131'
+    GROUP BY 1
+  )
+SELECT
+  first_user_campaign,
+  page_view,
+  view_item,
+  ROUND(view_item / page_view * 100, 2) AS page_view_to_view_item_rate,
+  add_to_cart,
+  ROUND(add_to_cart / view_item * 100, 2) AS view_item_to_add_to_cart_rate,
+  purchase,
+  ROUND(purchase / add_to_cart * 100, 2) AS add_to_cart_to_purchase_rate,
+  ROUND(purchase / page_view * 100, 2) AS page_view_to_purchase_rate
+FROM event_count
+ORDER BY purchase DESC
+```
+
+🖼 Results Snapshot 
+
+<img width="1925" height="192" alt="image" src="https://github.com/user-attachments/assets/df122c77-a150-4f0c-9383-4b8d8dad4207" />
+
+📊 Observation
+
+The largest traffic groups also generated the highest number of purchases in absolute terms. (organic). However, funnel efficiency varied meaningfully across campaign groups. At the top of the funnel, (referral) showed the strongest transition from product browsing to purchase intent among the major sources
+
+Compared with other major traffic groups, this suggests that referral users were more engaged and more likely to convert after entering the product discovery process.
+
+ Referral traffic appear more efficient than organic in moving users through the funnel, which suggests that higher-quality traffic can outperform larger traffic sources in terms of conversion behavior.
