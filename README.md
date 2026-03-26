@@ -26,3 +26,4 @@ This dataset contains GA4 event-level data from a sample e-commerce property and
 - handling undefined or empty categories,
 - extracting session identifiers from event parameters,
 - checking field consistency for transaction and revenue analysis.
+
