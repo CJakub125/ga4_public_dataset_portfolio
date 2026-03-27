@@ -5,7 +5,7 @@
 ## 📌 Project background
 This project analyzes e-commerce user behavior and purchase performance using the Google Analytics 4 public sample dataset available in BigQuery. The goal of the analysis is to demonstrate how SQL and BigQuery can be used to evaluate sales performance, product and category contribution, acquisition effectiveness, and user progression through the purchase funnel.
 
-The project was designed from the perspective of a Digital Analyst supporting marketing teams with data-driven insights. Insights and recommendations are provided in the following areas:
+The project was designed from the perspective of a Digital Analyst supporting marketing and ecommerce teams with data-driven insights. Insights and recommendations are provided in the following areas:
 
 - Sales performance overview
 - Product and category performance
