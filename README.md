@@ -1,6 +1,8 @@
 # Ecommerce digital analytics portfolio
 
-<img width="374" height="374" alt="image" src="https://github.com/user-attachments/assets/f80d9421-4f43-418e-8738-876540ab9a58" />
+<p align="center">
+  <img width="374" height="374" alt="image" src="https://github.com/user-attachments/assets/f80d9421-4f43-418e-8738-876540ab9a58" />
+</p>
 
 ## 📌 Project background
 This project analyzes e-commerce user behavior and purchase performance using the Google Analytics 4 public sample dataset available in BigQuery. The goal of the analysis is to demonstrate how SQL and BigQuery can be used to evaluate sales performance, product and category contribution, acquisition effectiveness, and user progression through the purchase funnel.
@@ -35,7 +37,7 @@ This project shows how BigQuery and SQL can be used to answer key e-commerce bus
 
 ## Insights deep dive
 
-### 1️⃣ Sales performance vverview
+### 1️⃣ Sales performance overview
 
 This analysis was designed to evaluate daily purchase performance in January 2021. The goal was to build a simple daily sales view combining four core e-commerce KPIs: number of purchasing users, number of transactions, daily revenue, and average order value (AOV).
 
