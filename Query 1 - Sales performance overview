@@ -1,0 +1,29 @@
+```sql
+--Sales performance overview
+
+WITH daily_sales AS (
+SELECT
+  event_date,
+  count(distinct user_pseudo_id) as users,
+  COUNT(DISTINCT ecommerce.transaction_id) AS transactions,
+  ROUND(SUM(event_value_in_usd), 2) AS revenue
+FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+WHERE
+  event_name = 'purchase'
+  AND _table_suffix between '20210101' AND '20210131'
+GROUP BY
+  event_date)
+
+SELECT
+  event_date as date,
+  users,
+  transactions,
+  revenue,
+  ROUND(revenue/transactions,2) as AOV,
+  CASE
+    WHEN revenue > AVG(revenue) OVER() THEN 'above_daily_average_revenue'
+    WHEN revenue < AVG(revenue) OVER() THEN 'below_daily_average_revenue'
+  END AS revenue_vs_average
+FROM daily_sales
+order by event_date
+```
